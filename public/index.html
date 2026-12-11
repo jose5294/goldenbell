@@ -12,7 +12,6 @@
       <div class="brand-icon">🔔</div>
       <div>
         <div class="brand-title">도전 아산 골든벨</div>
-        <div class="brand-sub" id="topbarSub">병원 송년회 실시간 QR 퀴즈 쇼</div>
       </div>
     </div>
 
@@ -36,7 +35,7 @@
           <button id="btnDriveSettings" class="btn btn-ghost btn-sm" type="button" style="padding:4px 9px; font-size:0.76rem;">⚙ 설정</button>
         </div>
         <div id="driveStatusDesc" style="font-size:0.8rem; line-height:1.45;">
-          구글 드라이브를 연결하면 어느 PC에서나 내 퀴즈를 저장하고 불러올 수 있습니다.
+          로컬 저장은 바로 사용 가능하며, 구글 드라이브를 연결하면 클라우드에도 함께 저장할 수 있습니다.
         </div>
         <div id="driveStatusActions" style="display:flex; gap:6px; flex-wrap:wrap;">
           <button id="btnOpenDriveSetup" class="btn btn-gold btn-sm" type="button" style="width:100%;">🔗 구글 드라이브 연결하기 (1분)</button>
@@ -44,13 +43,13 @@
       </div>
 
       <div class="sidebar-header">
-        <h2>📚 드라이브 퀴즈 목록</h2>
+        <h2>📚 퀴즈 목록</h2>
         <button id="btnNewQuiz" class="btn btn-teal btn-sm" type="button">+ 새 퀴즈</button>
       </div>
       <div id="quizList" class="quiz-list"></div>
 
       <div class="sidebar-footer">
-        <button id="btnRefreshDrive" class="btn btn-ghost btn-sm" type="button">🔄 구글 드라이브 새로고침</button>
+        <button id="btnRefreshDrive" class="btn btn-ghost btn-sm" type="button">🔄 목록 새로고침</button>
         <button id="btnExportJson" class="btn btn-ghost btn-sm" type="button">⬇ 현재 퀴즈 JSON 내보내기</button>
         <button id="btnImportJson" class="btn btn-ghost btn-sm" type="button">⬆ JSON 파일 불러오기</button>
         <input id="inputJsonFile" type="file" accept=".json,application/json" class="hidden" />
@@ -64,9 +63,10 @@
             <label class="field-label" for="quizTitleInput">퀴즈 제목</label>
             <input id="quizTitleInput" class="input input-title" type="text" placeholder="예: 2026 송년회 도전 아산 골든벨" />
           </div>
-          <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-            <button id="btnSaveQuiz" class="btn btn-teal btn-lg" type="button">☁️ 구글 드라이브에 저장</button>
-            <button id="btnLaunchRoom" class="btn btn-gold btn-lg" type="button">🚀 QR 방 열기 (라이브 시작)</button>
+          <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <button id="btnSaveLocal" class="btn btn-ghost btn-lg" type="button">💾 로컬 저장</button>
+            <button id="btnSaveDrive" class="btn btn-teal btn-lg" type="button">☁️ 구글 드라이브 저장</button>
+            <button id="btnLaunchRoom" class="btn btn-gold btn-lg" type="button">🚀 QR 방 열기</button>
           </div>
         </div>
 
@@ -297,7 +297,7 @@
       </div>
 
       <p style="font-size:0.9rem; color:var(--text-muted); line-height:1.55;">
-        퀴즈가 로컬 PC에 저장되지 않고, 본인 구글 드라이브의 <strong>「도전 아산 골든벨」</strong> 폴더에 안전하게 저장·동기화됩니다. (최초 1회만 설정하면 어느 PC에서나 URL 입력만으로 바로 불러올 수 있습니다.)
+        로컬 디스크 저장과 함께 본인 구글 드라이브의 <strong>「도전 아산 골든벨」</strong> 폴더에도 퀴즈와 결과를 저장·동기화할 수 있습니다. (최초 1회만 설정하면 어느 PC에서나 URL 입력만으로 바로 불러올 수 있습니다.)
       </p>
 
       <div id="driveServerNotice" class="badge badge-teal hidden" style="padding:8px 14px; border-radius:12px; font-size:0.84rem;">

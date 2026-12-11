@@ -111,7 +111,7 @@
     if (state.driveConnected) {
       card.className = 'drive-status-card connected';
       title.textContent = '☁️ 구글 드라이브 연결됨';
-      desc.textContent = `폴더: ${state.driveFolderName || '도전 아산 골든벨'} (${state.quizzes.length}개 퀴즈)`;
+      desc.textContent = `폴더: ${state.driveFolderName || '도전 아산 골든벨'} (로컬·드라이브 병합 표시)`;
       actions.innerHTML = state.driveFolderUrl
         ? `<a href="${escapeHtml(state.driveFolderUrl)}" target="_blank" rel="noopener" class="btn btn-teal btn-sm" style="width:100%;">📂 내 드라이브 폴더 열기 ↗</a>`
         : '';
@@ -119,7 +119,7 @@
     } else {
       card.className = 'drive-status-card disconnected';
       title.textContent = '☁️ 구글 드라이브 미연결';
-      desc.textContent = '구글 드라이브를 연결하면 로컬 저장 없이 어느 PC에서나 퀴즈를 불러올 수 있습니다.';
+      desc.textContent = '로컬 저장은 바로 가능하며, 구글 드라이브 연결 시 클라우드에도 저장할 수 있습니다.';
       actions.innerHTML = '<button id="btnOpenDriveSetup" class="btn btn-gold btn-sm" type="button" style="width:100%;">🔗 구글 드라이브 연결하기 (1분)</button>';
       const openBtn = $('btnOpenDriveSetup');
       if (openBtn) openBtn.addEventListener('click', openDriveModal);
@@ -238,13 +238,13 @@
       if (data.folderName) state.driveFolderName = data.folderName;
       if (data.folderUrl) state.driveFolderUrl = data.folderUrl;
       state.quizzes = Array.isArray(data.quizzes) ? data.quizzes : [];
-      if (!res.ok && data.error) {
-        showToast(`구글 드라이브 오류: ${data.error}`);
+      if (data.driveError) {
+        showToast(`구글 드라이브 연결 오류 (로컬 목록만 표시): ${data.driveError}`);
       }
     } catch (err) {
       state.driveConnected = false;
       state.quizzes = [];
-      showToast('구글 드라이브에 연결하지 못했습니다.');
+      showToast('퀴즈 목록을 불러오지 못했습니다.');
     }
 
     renderDriveStatus();
@@ -263,12 +263,8 @@
   }
 
   $('btnRefreshDrive').addEventListener('click', async () => {
-    if (!hasDriveConfigured()) {
-      openDriveModal();
-      return;
-    }
     await loadQuizzesFromServer();
-    showToast('🔄 구글 드라이브 퀴즈 목록을 새로고침했습니다.');
+    showToast('🔄 퀴즈 목록을 새로고침했습니다.');
   });
 
   function createNewDraftQuiz() {
@@ -306,25 +302,27 @@
     renderEditor();
   }
 
+  function storageBadgeHtml(storageType) {
+    if (storageType === 'both') {
+      return '<span class="badge badge-teal" style="padding:2px 8px; font-size:0.72rem;">💻+☁️ 모두 저장</span>';
+    }
+    if (storageType === 'drive') {
+      return '<span class="badge badge-gold" style="padding:2px 8px; font-size:0.72rem;">☁️ 드라이브</span>';
+    }
+    return '<span class="badge badge-neutral" style="padding:2px 8px; font-size:0.72rem;">💻 로컬</span>';
+  }
+
   function renderQuizList() {
     const container = $('quizList');
     container.innerHTML = '';
     if (!state.quizzes.length) {
-      container.innerHTML = state.driveConnected
-        ? `
-          <div style="padding:18px 14px; text-align:center; border-radius:12px; background:#f6fafc; border:1px dashed #c8dce7; color:var(--text-muted); font-size:0.86rem; line-height:1.55;">
-            구글 드라이브 폴더에 저장된 퀴즈가 없습니다.<br />
-            오른쪽에서 문제를 입력하고<br />
-            <strong>☁️ 구글 드라이브에 저장</strong>을 눌러보세요.
-          </div>
-        `
-        : `
-          <div style="padding:18px 14px; text-align:center; border-radius:12px; background:#f6fafc; border:1px dashed #c8dce7; color:var(--text-muted); font-size:0.86rem; line-height:1.55;">
-            구글 드라이브 연결 전입니다.<br />
-            문제를 바로 작성해 시작하거나<br />
-            위 버튼으로 <strong>구글 드라이브</strong>를 연결하세요.
-          </div>
-        `;
+      container.innerHTML = `
+        <div style="padding:18px 14px; text-align:center; border-radius:12px; background:#f6fafc; border:1px dashed #c8dce7; color:var(--text-muted); font-size:0.86rem; line-height:1.55;">
+          저장된 퀴즈가 없습니다.<br />
+          문제를 작성해 <strong>💾 로컬 저장</strong> 또는<br />
+          <strong>☁️ 구글 드라이브 저장</strong>을 눌러보세요.
+        </div>
+      `;
       return;
     }
     for (const q of state.quizzes) {
@@ -333,7 +331,10 @@
       btn.className = `quiz-item ${q.id === state.selectedQuizId ? 'active' : ''}`;
       btn.innerHTML = `
         <div class="quiz-item-title">${escapeHtml(q.title)}</div>
-        <div class="quiz-item-meta">${q.questions.length}문항</div>
+        <div class="quiz-item-meta" style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px;">
+          <span>${q.questions.length}문항</span>
+          ${storageBadgeHtml(q.storage)}
+        </div>
       `;
       btn.addEventListener('click', () => selectQuiz(q.id));
       container.appendChild(btn);
@@ -596,11 +597,11 @@
     };
   }
 
-  async function saveCurrentQuiz(silent = false) {
+  async function saveCurrentQuiz(target = 'local', silent = false) {
     const payload = getValidatedDraftQuiz();
     if (!payload) return null;
 
-    if (!hasDriveConfigured()) {
+    if (target === 'drive' && !hasDriveConfigured()) {
       if (!silent) {
         showToast('먼저 구글 드라이브를 연결해주세요!');
         openDriveModal();
@@ -608,20 +609,22 @@
       return null;
     }
 
-    $('btnSaveQuiz').disabled = true;
-    const prevText = $('btnSaveQuiz').textContent;
-    $('btnSaveQuiz').textContent = '⏳ 드라이브 저장 중...';
+    const activeBtn = target === 'drive' ? $('btnSaveDrive') : $('btnSaveLocal');
+    const prevText = activeBtn.textContent;
+    $('btnSaveLocal').disabled = true;
+    $('btnSaveDrive').disabled = true;
+    activeBtn.textContent = target === 'drive' ? '⏳ 드라이브 저장 중...' : '⏳ 로컬 저장 중...';
 
     try {
       const res = await fetch('/api/quizzes', {
         method: 'POST',
         headers: getDriveHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, target })
       });
       const data = await res.json();
       if (!res.ok || !data.quiz) {
         if (data.needDriveSetup && !silent) openDriveModal();
-        showToast(data.error || '구글 드라이브 저장 실패');
+        showToast(data.error || '저장 실패');
         return null;
       }
       state.draftQuiz = JSON.parse(JSON.stringify(data.quiz));
@@ -629,39 +632,52 @@
       state.dirty = false;
       await loadQuizzesFromServer();
       renderEditor();
-      if (!silent) showToast('☁️ 구글 드라이브에 저장되었습니다!');
+      if (!silent) {
+        if (data.savedLocal && data.savedDrive) {
+          showToast('💻 로컬 + ☁️ 구글 드라이브에 모두 저장되었습니다!');
+        } else if (data.savedDrive) {
+          showToast('☁️ 구글 드라이브에 저장되었습니다!');
+        } else {
+          showToast('💾 로컬 디스크에 저장되었습니다!');
+        }
+      }
       return data.quiz;
     } catch (err) {
-      showToast('구글 드라이브 저장 중 통신 오류가 발생했습니다.');
+      showToast('저장 중 통신 오류가 발생했습니다.');
       return null;
     } finally {
-      $('btnSaveQuiz').disabled = false;
-      $('btnSaveQuiz').textContent = prevText;
+      $('btnSaveLocal').disabled = false;
+      $('btnSaveDrive').disabled = false;
+      activeBtn.textContent = prevText;
     }
   }
 
-  $('btnSaveQuiz').addEventListener('click', () => saveCurrentQuiz(false));
+  $('btnSaveLocal').addEventListener('click', () => saveCurrentQuiz('local', false));
+  $('btnSaveDrive').addEventListener('click', () => saveCurrentQuiz('drive', false));
 
   $('btnDeleteQuiz').addEventListener('click', async () => {
     if (!state.draftQuiz) return;
-    const isSaved = state.quizzes.some((q) => q.id === state.draftQuiz.id);
+    const savedEntry = state.quizzes.find((q) => q.id === state.draftQuiz.id);
     const label = state.draftQuiz.title || '작성 중인 퀴즈';
-    if (!confirm(isSaved ? `"${label}" 퀴즈 세트를 구글 드라이브에서 삭제(휴지통 이동)할까요?` : '작성 중인 내용을 초기화할까요?')) return;
-    if (isSaved) {
+    const confirmMsg = savedEntry
+      ? `"${label}" 퀴즈 세트를 삭제할까요? (로컬 및 연결된 구글 드라이브에서 함께 삭제됩니다)`
+      : '작성 중인 내용을 초기화할까요?';
+    if (!confirm(confirmMsg)) return;
+    if (savedEntry) {
       const res = await fetch(`/api/quizzes/${encodeURIComponent(state.draftQuiz.id)}`, {
         method: 'DELETE',
         headers: getDriveHeaders()
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || '구글 드라이브 삭제 실패');
+        showToast(data.error || '삭제 실패');
         return;
       }
     }
     state.selectedQuizId = null;
     state.dirty = false;
     await loadQuizzesFromServer();
-    showToast(isSaved ? '☁️ 구글 드라이브 휴지통으로 이동했습니다.' : '작성 내용을 초기화했습니다.');
+    showToast(savedEntry ? '퀴즈 세트를 삭제했습니다.' : '작성 내용을 초기화했습니다.');
   });
 
   // CSV Upload / Export
@@ -740,23 +756,19 @@
         showToast('불러올 수 있는 퀴즈가 없습니다.');
         return;
       }
-      if (state.driveConnected) {
-        for (const item of list) {
-          await fetch('/api/quizzes', {
-            method: 'POST',
-            headers: getDriveHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(item)
-          });
-        }
-        await loadQuizzesFromServer();
-        showToast(`☁️ ${list.length}개의 퀴즈를 구글 드라이브에 업로드했습니다!`);
-      } else {
-        state.draftQuiz = JSON.parse(JSON.stringify(list[0]));
-        state.selectedQuizId = state.draftQuiz.id || `quiz-${Date.now().toString(36)}`;
-        state.dirty = true;
-        renderEditor();
-        showToast('📂 퀴즈를 편집기에 불러왔습니다. (구글 드라이브 연결 후 저장할 수 있어요)');
+      for (const item of list) {
+        await fetch('/api/quizzes', {
+          method: 'POST',
+          headers: getDriveHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ ...item, target: state.driveConnected ? 'both' : 'local' })
+        });
       }
+      await loadQuizzesFromServer();
+      showToast(
+        state.driveConnected
+          ? `💻+☁️ ${list.length}개의 퀴즈를 로컬 및 구글 드라이브에 불러왔습니다!`
+          : `💾 ${list.length}개의 퀴즈를 로컬에 불러왔습니다!`
+      );
     } catch (err) {
       showToast('올바른 JSON 파일이 아닙니다.');
     }
@@ -1172,13 +1184,13 @@
     }
   }
 
-  // Launch Room directly from current quiz (syncs to Google Drive first if connected & dirty)
+  // Launch Room directly from current quiz (auto-saves locally if dirty)
   $('btnLaunchRoom').addEventListener('click', async () => {
     const quizData = getValidatedDraftQuiz();
     if (!quizData) return;
 
-    if (state.driveConnected && state.dirty) {
-      await saveCurrentQuiz(true);
+    if (state.dirty) {
+      await saveCurrentQuiz(state.driveConnected ? 'both' : 'local', true);
     }
 
     socket.emit('host:create-room', { quizData }, (res) => {

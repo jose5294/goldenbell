@@ -75,7 +75,7 @@ app.get('/health', (req, res) => {
   res.json({
     ok: true,
     service: 'asan-golden-bell',
-    storageMode: 'google-drive',
+    storageMode: 'local+google-drive',
     serverDriveConfigured: Boolean(ENV_DRIVE_URL),
     activeRooms: gameManager.rooms.size
   });
@@ -150,64 +150,98 @@ app.post('/api/drive/test', async (req, res) => {
   }
 });
 
-// Quiz CRUD APIs (Google Drive ONLY — no local disk storage)
+// Quiz CRUD APIs (Dual Storage: Local Disk + Google Drive)
 app.get('/api/quizzes', async (req, res) => {
+  const localQuizzes = storage.loadLocalQuizzes();
   const url = resolveDriveUrl(req);
   if (!url) {
-    return res.json({ connected: false, quizzes: [] });
+    return res.json({
+      connected: false,
+      quizzes: storage.mergeQuizzes(localQuizzes, [])
+    });
   }
   try {
     const result = await driveClient.callDriveGet(url, 'list');
-    const quizzes = Array.isArray(result.quizzes)
-      ? result.quizzes.map((q) => storage.sanitizeQuiz(q))
-      : [];
+    const driveQuizzes = Array.isArray(result.quizzes) ? result.quizzes : [];
+    const merged = storage.mergeQuizzes(localQuizzes, driveQuizzes);
     res.json({
       connected: true,
       folderName: result.folderName || '도전 아산 골든벨',
       folderUrl: result.folderUrl || '',
-      quizzes
+      quizzes: merged
     });
   } catch (err) {
-    res.status(502).json({
+    res.json({
       connected: false,
-      error: err.message || '구글 드라이브에서 퀴즈 목록을 불러오지 못했습니다.',
-      quizzes: []
+      driveError: err.message || '구글 드라이브에서 퀴즈 목록을 불러오지 못했습니다.',
+      quizzes: storage.mergeQuizzes(localQuizzes, [])
     });
   }
 });
 
 app.post('/api/quizzes', async (req, res) => {
+  const { target = 'both', ...quizBody } = req.body || {};
   const url = resolveDriveUrl(req);
-  if (!url) {
-    return res.status(400).json({
-      needDriveSetup: true,
-      error: '구글 드라이브가 아직 연결되지 않았습니다. 먼저 구글 드라이브를 연결해주세요.'
-    });
+  let savedQuiz = storage.sanitizeQuiz({ ...quizBody, updatedAt: new Date().toISOString() });
+  let savedLocal = false;
+  let savedDrive = false;
+  let driveError = '';
+  let folderUrl = '';
+
+  if (target === 'local' || target === 'both') {
+    savedQuiz = storage.upsertLocalQuiz(savedQuiz);
+    savedLocal = true;
   }
-  try {
-    const clean = storage.sanitizeQuiz(req.body || {});
-    const result = await driveClient.callDrivePost(url, { action: 'save', quiz: clean });
-    res.json({
-      ok: true,
-      quiz: result.quiz || clean,
-      folderUrl: result.folderUrl || ''
-    });
-  } catch (err) {
-    res.status(502).json({ error: err.message || '구글 드라이브 저장에 실패했습니다.' });
+
+  if (target === 'drive' || target === 'both') {
+    if (!url) {
+      if (target === 'drive') {
+        return res.status(400).json({
+          needDriveSetup: true,
+          error: '구글 드라이브가 아직 연결되지 않았습니다. 먼저 구글 드라이브를 연결해주세요.'
+        });
+      }
+    } else {
+      try {
+        const result = await driveClient.callDrivePost(url, { action: 'save', quiz: savedQuiz });
+        savedDrive = true;
+        folderUrl = result.folderUrl || '';
+      } catch (err) {
+        driveError = err.message || '구글 드라이브 저장에 실패했습니다.';
+        if (target === 'drive') {
+          return res.status(502).json({ error: driveError });
+        }
+      }
+    }
   }
+
+  res.json({
+    ok: true,
+    quiz: savedQuiz,
+    savedLocal,
+    savedDrive,
+    driveError,
+    folderUrl
+  });
 });
 
 app.delete('/api/quizzes/:id', async (req, res) => {
+  const id = req.params.id;
+  const deletedLocal = storage.deleteLocalQuiz(id);
   const url = resolveDriveUrl(req);
-  if (!url) {
-    return res.status(400).json({ error: '구글 드라이브가 연결되어 있지 않습니다.' });
+  let deletedDrive = false;
+  let driveError = '';
+
+  if (url) {
+    try {
+      await driveClient.callDrivePost(url, { action: 'delete', id });
+      deletedDrive = true;
+    } catch (err) {
+      driveError = err.message || '구글 드라이브에서 삭제하지 못했습니다.';
+    }
   }
-  try {
-    await driveClient.callDrivePost(url, { action: 'delete', id: req.params.id });
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(502).json({ error: err.message || '구글 드라이브에서 삭제하지 못했습니다.' });
-  }
+
+  res.json({ ok: true, deletedLocal, deletedDrive, driveError });
 });
 
 // Stateless CSV Template / Export / Import
@@ -453,7 +487,7 @@ io.on('connection', (socket) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n========================================`);
   console.log(`  🔔 도전 아산 골든벨 서버 실행 완료!`);
-  console.log(`  저장소 모드: Google Drive 전용 (로컬 저장 안 함)`);
+  console.log(`  저장소 모드: 로컬 디스크 + Google Drive 동시 지원`);
   console.log(`  진행자 화면: http://localhost:${PORT}`);
   console.log(`  참가자 화면: http://localhost:${PORT}/play`);
   console.log(`========================================\n`);
