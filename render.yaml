@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: asan-golden-bell
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # 아래에 Google Apps Script 웹 앱 URL을 넣으면 어느 PC에서 접속해도 자동으로 내 구글 드라이브와 연동됩니다.
+      - key: GOOGLE_DRIVE_SCRIPT_URL
+        sync: false

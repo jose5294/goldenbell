@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>도전 아산 골든벨 — 참가자</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="mobile-body">
+  <header class="mobile-header">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <span style="font-size:1.35rem;">🔔</span>
+      <strong style="font-size:1.05rem; color:#0b2d42;">도전 아산 골든벨</strong>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="playerHeaderInfo" class="badge badge-teal hidden"></span>
+      <button id="btnMobileSound" class="btn btn-ghost btn-sm" type="button" style="padding:5px 9px;">🔊</button>
+    </div>
+  </header>
+
+  <main class="mobile-shell">
+    <!-- 1. JOIN SCREEN -->
+    <section id="viewJoin" class="card mobile-card">
+      <div style="text-align:center; margin-bottom:22px;">
+        <div class="pulse-bell">🔔</div>
+        <h1 style="font-size:1.6rem; font-weight:900; margin-top:8px;">도전 아산 골든벨</h1>
+        <p style="color:var(--text-muted); font-size:0.92rem; margin-top:6px;">
+          빨리 맞힐수록 높은 점수를 얻습니다!
+        </p>
+      </div>
+
+      <form id="joinForm" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field-group">
+          <label class="field-label" for="inputRoomCode">입장 코드 (4자리 숫자)</label>
+          <input
+            id="inputRoomCode"
+            class="input tabular"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="예: 1234"
+            style="font-size:1.4rem; font-weight:800; text-align:center; letter-spacing:0.2em;"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="inputNickname">닉네임 (이름)</label>
+          <input
+            id="inputNickname"
+            class="input"
+            type="text"
+            maxlength="16"
+            placeholder="화면에 표시될 이름을 입력하세요"
+            style="font-size:1.15rem; font-weight:700; text-align:center;"
+            required
+          />
+        </div>
+
+        <div id="joinError" class="hidden" style="color:#c81e3b; font-size:0.88rem; text-align:center; font-weight:700;"></div>
+
+        <button id="btnJoinSubmit" type="submit" class="btn btn-gold btn-lg" style="width:100%; margin-top:6px;">
+          🚀 입장하기
+        </button>
+      </form>
+    </section>
+
+    <!-- 2. WAITING LOBBY -->
+    <section id="viewWaiting" class="card mobile-card hidden" style="text-align:center;">
+      <div class="pulse-bell">🔔</div>
+      <div style="margin-top:12px;">
+        <span class="badge badge-gold">입장 완료!</span>
+      </div>
+      <h2 id="waitingName" style="font-size:1.55rem; font-weight:900; margin-top:12px;">홍길동님, 환영합니다!</h2>
+      <p id="waitingQuizTitle" style="color:var(--gold-text); font-weight:800; margin-top:6px;"></p>
+      <p style="color:var(--text-muted); font-size:0.94rem; margin-top:14px; line-height:1.6;">
+        대형 스크린에서 내 이름이 떴는지 확인해보세요.<br />
+        진행자가 퀴즈를 시작하면 바로 문제가 나타납니다!
+      </p>
+      <div style="margin-top:18px; padding:12px; border-radius:12px; background:#e6f8f6; border:1px solid #96e0d9; font-size:0.86rem; color:#065752;">
+        💡 <strong>꿀팁:</strong> 정답을 빠르게 선택할수록 스피드 보너스 점수가 올라가고, 연속 정답 시 추가 보너스까지 받아요!
+      </div>
+    </section>
+
+    <!-- 3. ACTIVE QUESTION -->
+    <section id="viewQuestion" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span id="mQBadge" class="badge badge-teal">Q1 / 8</span>
+          <span id="mBonusBadge" class="badge badge-gold hidden">★ 2배</span>
+        </div>
+        <span id="mTimerText" class="badge badge-gold tabular" style="font-size:1rem;">⏱ 15초</span>
+      </div>
+
+      <div class="timer-progress-track">
+        <div id="mTimerFill" class="timer-progress-fill"></div>
+      </div>
+
+      <div class="card" style="padding:18px; border-color:var(--border-gold);">
+        <div id="mQuestionText" style="font-size:1.18rem; font-weight:800; line-height:1.45; word-break:keep-all; text-align:center;"></div>
+      </div>
+
+      <div id="mOptionsGrid" class="mobile-opt-grid"></div>
+
+      <div id="mSubmittedBox" class="card hidden" style="padding:26px 20px; text-align:center; border-color:var(--asan-teal);">
+        <div style="font-size:2.6rem;">✅</div>
+        <h3 style="font-size:1.3rem; font-weight:900; margin-top:8px;">답안 제출 완료!</h3>
+        <p id="mSubmittedChoice" style="color:var(--asan-teal-dark); font-weight:800; margin-top:6px;"></p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">
+          다른 참가자들의 응답이 끝나면 곧 정답이 공개됩니다...
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. REVEAL FEEDBACK -->
+    <section id="viewReveal" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div id="mFeedbackBanner" class="feedback-banner correct">
+        <div id="mFeedbackIcon" style="font-size:3rem;">🎉</div>
+        <h2 id="mFeedbackTitle" style="font-size:1.65rem; font-weight:900; margin-top:6px;">정답입니다!</h2>
+        <div id="mFeedbackPoints" class="tabular" style="font-size:1.9rem; font-weight:900; color:var(--gold-text); margin-top:6px;">+920점</div>
+        <div id="mFeedbackBreakdown" style="font-size:0.88rem; font-weight:700; margin-top:4px; opacity:0.88;"></div>
+        <div id="mFeedbackStreak" class="badge badge-gold hidden" style="margin-top:10px;">🔥 2연속 정답!</div>
+      </div>
+
+      <div class="card mobile-card" style="text-align:center; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.9rem; color:var(--text-muted); font-weight:700;">정답</div>
+        <div id="mCorrectAnswerText" style="font-size:1.15rem; font-weight:900; color:#0c2638;"></div>
+        <div id="mRevealExplanation" class="hidden" style="font-size:0.9rem; color:#075752; line-height:1.5; padding-top:10px; border-top:1px solid #e2edf2;"></div>
+      </div>
+
+      <div class="card" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">현재 내 순위</div>
+          <div id="mCurrentRank" class="tabular" style="font-size:1.35rem; font-weight:900; color:#0c2638;">1위 / 10명</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">누적 점수</div>
+          <div id="mTotalScore" class="tabular" style="font-size:1.35rem; font-weight:900; color:var(--gold-text);">1,820점</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. LEADERBOARD WAITING -->
+    <section id="viewLeaderboard" class="card mobile-card hidden" style="text-align:center;">
+      <span class="badge badge-gold">📊 중간 순위 집계 중</span>
+      <h2 id="mLbRank" class="tabular" style="font-size:2.3rem; font-weight:900; margin-top:14px;">현재 2위</h2>
+      <div id="mLbScore" class="tabular" style="font-size:1.35rem; font-weight:800; color:var(--gold-text); margin-top:4px;">2,450점</div>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-top:12px;">
+        대형 스크린에서 실시간 TOP 10을 확인하세요!<br />
+        잠시 후 다음 문제가 시작됩니다.
+      </p>
+      <div id="mLbTop3" style="margin-top:16px; display:flex; flex-direction:column; gap:8px; text-align:left;"></div>
+    </section>
+
+    <!-- 6. FINAL RESULT -->
+    <section id="viewFinal" class="card mobile-card hidden" style="text-align:center; border:2px solid var(--border-gold);">
+      <div id="mFinalMedal" style="font-size:4rem;">🏆</div>
+      <span class="badge badge-gold" style="margin-top:6px;">도전 아산 골든벨 최종 결과</span>
+      <h2 id="mFinalRankText" class="tabular" style="font-size:2.2rem; font-weight:900; margin-top:10px;">최종 1위!</h2>
+      <div id="mFinalScore" class="tabular" style="font-size:1.7rem; font-weight:900; color:var(--gold-text); margin-top:4px;">6,850점</div>
+
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:18px;">
+        <div class="mobile-stat-box">
+          <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700;">정답 수</div>
+          <div id="mFinalCorrect" class="tabular" style="font-size:1.1rem; font-weight:800; margin-top:4px;">7/8</div>
+        </div>
+        <div class="mobile-stat-box">
+          <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700;">평균 속도</div>
+          <div id="mFinalSpeed" class="tabular" style="font-size:1.1rem; font-weight:800; margin-top:4px;">2.1초</div>
+        </div>
+        <div class="mobile-stat-box">
+          <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700;">최대 연속</div>
+          <div id="mFinalStreak" class="tabular" style="font-size:1.1rem; font-weight:800; margin-top:4px;">🔥 4</div>
+        </div>
+      </div>
+
+      <div id="mFinalTop3" style="margin-top:18px; display:flex; flex-direction:column; gap:8px; text-align:left;"></div>
+
+      <p style="color:var(--text-muted); font-size:0.86rem; margin-top:18px;">
+        함께해주셔서 감사합니다! 즐거운 송년회 되세요 🎉
+      </p>
+      <button id="btnPlayAgain" class="btn btn-ghost btn-sm" type="button" style="margin-top:12px;">다른 방 입장하기</button>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/confetti.js"></script>
+  <script src="/js/player.js"></script>
+</body>
+</html>

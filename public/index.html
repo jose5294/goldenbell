@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>도전 아산 골든벨 — 진행자 & 대형 스크린</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🔔</div>
+      <div>
+        <div class="brand-title">도전 아산 골든벨</div>
+        <div class="brand-sub" id="topbarSub">병원 송년회 실시간 QR 퀴즈 쇼</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="liveRoomBadge" class="badge badge-gold hidden">입장 코드: <strong id="liveRoomCodeTop" class="tabular">-</strong></span>
+      <span id="livePlayersBadge" class="badge badge-teal hidden">👥 참가자 <strong id="livePlayerCountTop" class="tabular">0</strong> / <span id="liveMaxPlayersTop" class="tabular">120</span>명</span>
+      <button id="btnOpenQrModal" class="btn btn-gold btn-sm hidden" type="button">📱 QR 코드 열기</button>
+      <button id="btnTopHome" class="btn btn-danger btn-sm hidden" type="button">🏠 처음으로</button>
+      <button id="btnSoundToggle" class="btn btn-ghost btn-sm" type="button">🔊 효과음 켜짐</button>
+      <button id="btnFullscreen" class="btn btn-ghost btn-sm" type="button">⛶ 전체화면</button>
+      <a href="/play" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">📲 참가자 화면 열기</a>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: QUIZ STUDIO ==================== -->
+  <main id="studioView" class="studio-shell">
+    <aside class="card sidebar">
+      <div id="driveStatusCard" class="drive-status-card disconnected">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <strong id="driveStatusTitle">☁️ 구글 드라이브 미연결</strong>
+          <button id="btnDriveSettings" class="btn btn-ghost btn-sm" type="button" style="padding:4px 9px; font-size:0.76rem;">⚙ 설정</button>
+        </div>
+        <div id="driveStatusDesc" style="font-size:0.8rem; line-height:1.45;">
+          구글 드라이브를 연결하면 어느 PC에서나 내 퀴즈를 저장하고 불러올 수 있습니다.
+        </div>
+        <div id="driveStatusActions" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btnOpenDriveSetup" class="btn btn-gold btn-sm" type="button" style="width:100%;">🔗 구글 드라이브 연결하기 (1분)</button>
+        </div>
+      </div>
+
+      <div class="sidebar-header">
+        <h2>📚 드라이브 퀴즈 목록</h2>
+        <button id="btnNewQuiz" class="btn btn-teal btn-sm" type="button">+ 새 퀴즈</button>
+      </div>
+      <div id="quizList" class="quiz-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="btnRefreshDrive" class="btn btn-ghost btn-sm" type="button">🔄 구글 드라이브 새로고침</button>
+        <button id="btnExportJson" class="btn btn-ghost btn-sm" type="button">⬇ 현재 퀴즈 JSON 내보내기</button>
+        <button id="btnImportJson" class="btn btn-ghost btn-sm" type="button">⬆ JSON 파일 불러오기</button>
+        <input id="inputJsonFile" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </aside>
+
+    <section class="editor-main">
+      <div class="card editor-hero">
+        <div class="editor-hero-top">
+          <div class="field-group">
+            <label class="field-label" for="quizTitleInput">퀴즈 제목</label>
+            <input id="quizTitleInput" class="input input-title" type="text" placeholder="예: 2026 송년회 도전 아산 골든벨" />
+          </div>
+          <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+            <button id="btnSaveQuiz" class="btn btn-teal btn-lg" type="button">☁️ 구글 드라이브에 저장</button>
+            <button id="btnLaunchRoom" class="btn btn-gold btn-lg" type="button">🚀 QR 방 열기 (라이브 시작)</button>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top:12px;">
+          <label class="field-label" for="quizDescInput">설명 / 메모 (선택)</label>
+          <input id="quizDescInput" class="input" type="text" placeholder="예: 1부 송년회 메인 퀴즈 — 총 8문항" />
+        </div>
+
+        <div class="editor-toolbar">
+          <div class="toolbar-group">
+            <span class="badge badge-teal" id="questionCountBadge">총 0문항</span>
+            <button id="btnUploadCsv" class="btn btn-ghost btn-sm" type="button">📊 엑셀(CSV) 문제 업로드</button>
+            <input id="inputCsvFile" type="file" accept=".csv,text/csv" class="hidden" />
+            <a href="/api/quizzes/template/csv" class="btn btn-ghost btn-sm" download>📄 CSV 템플릿 받기</a>
+            <button id="btnExportQuizCsv" class="btn btn-ghost btn-sm" type="button">⬇ 현재 문제 CSV 저장</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btnDeleteQuiz" class="btn btn-danger btn-sm" type="button">🗑 세트 삭제</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="questionCards" class="question-cards"></div>
+
+      <div class="add-q-bar">
+        <button id="btnAddMcq" class="btn btn-teal" type="button">+ 객관식 (4지선다) 문제 추가</button>
+        <button id="btnAddOx" class="btn btn-gold" type="button">+ O / X 퀴즈 문제 추가</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 2: LIVE STAGE ==================== -->
+  <main id="stageView" class="stage-shell hidden">
+
+    <!-- 2-1. LOBBY -->
+    <section id="phaseLobby" class="lobby-grid hidden">
+      <div class="card qr-panel">
+        <div style="width:100%;">
+          <span class="badge badge-gold">📱 스마트폰 카메라로 QR 스캔</span>
+        </div>
+
+        <div id="qrFrame" class="qr-frame">
+          <span style="color:#0a2533; font-weight:700;">QR 생성 중...</span>
+        </div>
+
+        <div class="pin-box">
+          <div class="pin-label">입장 코드 (PIN)</div>
+          <div id="lobbyPinCode" class="pin-code tabular">----</div>
+        </div>
+
+        <div id="lobbyJoinUrl" class="join-url-pill"></div>
+
+        <details style="width:100%; text-align:left; font-size:0.84rem; color:var(--text-muted);">
+          <summary style="cursor:pointer; user-select:none;">⚙ QR 접속 주소(URL) 변경 / 로컬 Wi-Fi 설정</summary>
+          <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+            <input id="customOriginInput" class="input" type="url" placeholder="https://your-domain.onrender.com" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btnApplyOrigin" class="btn btn-teal btn-sm" type="button">주소 적용</button>
+              <button id="btnResetOrigin" class="btn btn-ghost btn-sm" type="button">현재 주소로 복원</button>
+            </div>
+            <div id="lanIpHints" style="font-size:0.78rem; line-height:1.5;"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card lobby-players-panel">
+        <div>
+          <div class="lobby-head">
+            <div>
+              <span class="badge badge-teal" id="lobbyQuizCount">총 0문항</span>
+              <h1 id="lobbyQuizTitle" class="lobby-title" style="margin-top:8px;">도전 아산 골든벨</h1>
+            </div>
+            <div class="player-count-big tabular">👥 참가자 <span id="lobbyPlayerCount">0</span> / <span id="lobbyMaxPlayers">120</span>명</div>
+          </div>
+        </div>
+
+        <div id="lobbyPlayerChips" class="player-chips">
+          <div class="empty-lobby-hint">
+            아직 입장한 참가자가 없습니다.<br />
+            왼쪽 <strong>QR 코드</strong>를 스캔하거나 입장 코드를 입력해 참여하세요!<br />
+            <small style="opacity:0.75;">(혼자 미리 리허설해보려면 아래 '테스트용 가상 참가자 추가' 버튼을 눌러보세요)</small>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btnAddBots" class="btn btn-ghost" type="button">🤖 테스트용 가상 참가자 +5명</button>
+            <button id="btnCloseRoomLobby" class="btn btn-danger" type="button">방 닫기</button>
+          </div>
+          <button id="btnStartQuiz" class="btn btn-gold btn-lg" type="button">🔔 퀴즈 시작하기 ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2-2. QUESTION -->
+    <section id="phaseQuestion" class="live-question-wrap hidden">
+      <div class="q-meta-bar">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <span id="liveQBadge" class="badge badge-teal" style="font-size:1rem; padding:8px 16px;">Q1 / 8</span>
+          <span id="liveBonusBadge" class="badge badge-gold hidden" style="font-size:1rem; padding:8px 16px;">★ 보너스 2배 점수!</span>
+          <span id="liveAnsweredBadge" class="badge badge-neutral" style="font-size:1rem; padding:8px 16px;">응답 완료 <strong id="answeredNum" class="tabular">0</strong> / <span id="totalNum" class="tabular">0</span>명</span>
+        </div>
+
+        <div class="timer-ring-wrap">
+          <div id="liveTimerCircle" class="timer-circle tabular">15</div>
+          <button id="btnRevealNow" class="btn btn-ghost" type="button">⏭ 조기 마감 & 정답 공개</button>
+        </div>
+      </div>
+
+      <div class="timer-progress-track">
+        <div id="liveTimerFill" class="timer-progress-fill"></div>
+      </div>
+
+      <div class="card question-hero-box">
+        <div id="liveQuestionText" class="question-hero-text">문제가 여기에 표시됩니다.</div>
+      </div>
+
+      <div id="liveOptionsGrid" class="big-options-grid"></div>
+    </section>
+
+    <!-- 2-3. REVEAL & DISTRIBUTION CHART -->
+    <section id="phaseReveal" class="reveal-wrap hidden">
+      <div class="q-meta-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="revealQBadge" class="badge badge-gold" style="font-size:1rem; padding:8px 16px;">정답 공개</span>
+          <span id="revealCorrectRate" class="badge badge-teal" style="font-size:1rem; padding:8px 16px;">정답률 0%</span>
+          <span id="revealFastest" class="badge badge-gold hidden" style="font-size:1rem; padding:8px 16px;">⚡ 최속 정답자: -</span>
+        </div>
+        <button id="btnNextFromReveal" class="btn btn-gold btn-lg" type="button">📊 중간 순위 보기 ▶</button>
+      </div>
+
+      <div class="card reveal-chart-card">
+        <h2 id="revealQuestionTitle" style="font-size:1.45rem; font-weight:800; text-align:center; margin-bottom:14px; word-break:keep-all;"></h2>
+        <div id="revealChartBars" class="chart-bars"></div>
+      </div>
+
+      <div id="revealExplanationBox" class="explanation-box hidden"></div>
+    </section>
+
+    <!-- 2-4. INTERMEDIATE LEADERBOARD -->
+    <section id="phaseLeaderboard" class="hidden">
+      <div class="card lb-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+          <div>
+            <span class="badge badge-gold" id="lbProgressBadge">중간 집계</span>
+            <h2 style="font-size:2rem; font-weight:900; margin-top:8px;">🏆 실시간 순위 TOP 10</h2>
+          </div>
+          <button id="btnNextQuestion" class="btn btn-gold btn-lg" type="button">다음 문제 시작 ▶</button>
+        </div>
+
+        <div id="leaderboardList" class="lb-list"></div>
+      </div>
+    </section>
+
+    <!-- 2-5. FINAL GOLDEN BELL PODIUM -->
+    <section id="phaseFinal" class="podium-stage hidden">
+      <div>
+        <span class="badge badge-gold" style="font-size:1rem; padding:8px 18px;">🎉 도전 아산 골든벨 최종 결과 🎉</span>
+        <h1 id="finalQuizTitle" class="podium-title" style="margin-top:10px;">영예의 골든벨 우승자!</h1>
+      </div>
+
+      <div id="podiumWrap" class="podium-wrap"></div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+        <button id="btnReplayConfetti" class="btn btn-ghost" type="button">🎊 축하 팡파레 다시 울리기</button>
+        <button id="btnToggleFullRank" class="btn btn-teal" type="button">📋 전체 순위표 보기 / 숨기기</button>
+        <button id="btnSaveResultsDrive" class="btn btn-teal" type="button">☁️ 결과 CSV 구글 드라이브에 저장</button>
+        <a id="btnDownloadResultsCsv" href="#" class="btn btn-gold btn-lg" download>📥 전체 결과 엑셀(CSV) 다운로드 (경품 추첨용)</a>
+        <button id="btnReturnStudio" class="btn btn-ghost" type="button">🏠 문제 관리로 돌아가기</button>
+      </div>
+
+      <div id="fullRankContainer" class="full-rank-table-wrap hidden">
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>닉네임(이름)</th>
+              <th>총점</th>
+              <th>정답 수</th>
+              <th>평균 응답속도</th>
+              <th>최대 연속정답</th>
+            </tr>
+          </thead>
+          <tbody id="fullRankBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MID-GAME QR MODAL ==================== -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="qr-modal-card">
+      <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <span class="badge badge-gold" id="qrModalTitle">📱 중간 참여 QR 코드</span>
+        <button id="btnCloseQrModalX" class="btn btn-ghost btn-sm" type="button">✕ 닫기</button>
+      </div>
+
+      <p style="font-size:0.92rem; color:var(--text-muted); line-height:1.5;">
+        퀴즈가 진행 중이어도 QR을 스캔하면 바로 참여할 수 있습니다!
+      </p>
+
+      <div id="modalQrFrame" class="qr-frame">
+        <span style="color:#0a2533; font-weight:700;">QR 불러오는 중...</span>
+      </div>
+
+      <div class="pin-box">
+        <div class="pin-label">입장 코드 (PIN)</div>
+        <div id="modalPinCode" class="pin-code tabular">----</div>
+      </div>
+
+      <div id="modalJoinUrl" class="join-url-pill"></div>
+
+      <div class="badge badge-teal" style="font-size:0.96rem; padding:8px 16px;">
+        👥 현재 참가 인원: <strong id="modalPlayerCount" class="tabular">0</strong> / <span id="modalMaxPlayers" class="tabular">120</span>명
+      </div>
+
+      <button id="btnCloseQrModal" class="btn btn-teal" type="button" style="width:100%;">확인 (창 닫기)</button>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE DRIVE SETUP MODAL ==================== -->
+  <div id="driveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="driveModalTitle">
+    <div class="drive-modal-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <h2 id="driveModalTitle" style="font-size:1.25rem; font-weight:900;">☁️ 내 구글 드라이브 연동 설정</h2>
+        <button id="btnCloseDriveModalX" class="btn btn-ghost btn-sm" type="button">✕ 닫기</button>
+      </div>
+
+      <p style="font-size:0.9rem; color:var(--text-muted); line-height:1.55;">
+        퀴즈가 로컬 PC에 저장되지 않고, 본인 구글 드라이브의 <strong>「도전 아산 골든벨」</strong> 폴더에 안전하게 저장·동기화됩니다. (최초 1회만 설정하면 어느 PC에서나 URL 입력만으로 바로 불러올 수 있습니다.)
+      </p>
+
+      <div id="driveServerNotice" class="badge badge-teal hidden" style="padding:8px 14px; border-radius:12px; font-size:0.84rem;">
+        ✅ 서버 환경변수(GOOGLE_DRIVE_SCRIPT_URL)에 기본 구글 드라이브가 이미 연결되어 있습니다.
+      </div>
+
+      <div class="drive-step-box">
+        <strong>1단계. 구글 드라이브 연동 스크립트 코드 복사</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button id="btnCopyGasCode" class="btn btn-teal btn-sm" type="button">📋 스크립트 코드 전체 복사</button>
+          <a href="https://script.google.com/home/start" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">🌐 Google Apps Script 열기 ↗</a>
+        </div>
+        <details>
+          <summary style="cursor:pointer; font-size:0.82rem; color:var(--text-muted);">코드 미리보기</summary>
+          <pre id="gasCodePreview" class="code-preview" style="margin-top:8px;">불러오는 중...</pre>
+        </details>
+      </div>
+
+      <div class="drive-step-box">
+        <strong>2단계. Google Apps Script에서 웹 앱으로 1회 배포</strong>
+        <ol style="padding-left:20px; font-size:0.86rem; color:#2b4759; line-height:1.65;">
+          <li>위 버튼으로 <strong>Google Apps Script</strong>를 열고 <strong>[새 프로젝트]</strong> 클릭</li>
+          <li>기존 코드를 모두 지우고 복사한 코드를 붙여넣은 뒤 저장 (<code>Ctrl+S</code>)</li>
+          <li>우측 상단 <strong>[배포] → [새 배포]</strong> → 톱니바퀴(유형 선택) → <strong>[웹 앱]</strong> 선택</li>
+          <li>실행 주체: <strong>나</strong> / 액세스 권한: <strong>모든 사용자</strong> 선택 후 <strong>[배포]</strong> 클릭</li>
+          <li>Google 계정 권한 승인 후 발급된 <strong>웹 앱 URL</strong>을 복사하세요.</li>
+        </ol>
+      </div>
+
+      <div class="drive-step-box">
+        <strong>3단계. 발급된 웹 앱 URL 입력 및 연결 테스트</strong>
+        <input
+          id="inputDriveUrl"
+          class="input"
+          type="url"
+          placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+        />
+        <div id="driveTestMsg" class="hidden" style="font-size:0.85rem; font-weight:700;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; margin-top:4px;">
+          <button id="btnDisconnectDrive" class="btn btn-danger btn-sm hidden" type="button">연결 해제</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button id="btnCloseDriveModal" class="btn btn-ghost btn-sm" type="button">닫기</button>
+            <button id="btnTestSaveDrive" class="btn btn-gold" type="button">🔗 연결 테스트 & 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/confetti.js"></script>
+  <script src="/js/host.js"></script>
+</body>
+</html>
